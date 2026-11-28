@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_entry_oauth2_flow
 
+from . import hide
 from .api import DriveClient
 from .const import DOMAIN
 
@@ -30,6 +31,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DriveConfigEntry) -> boo
         raise ConfigEntryNotReady from err
 
     entry.runtime_data = DriveClient(hass, oauth)
+    hide.async_install(hass)
     if not hass.data.get(_VIEW_KEY):
         hass.http.register_view(DriveProxyView(hass))
         hass.data[_VIEW_KEY] = True

@@ -34,7 +34,11 @@
         "title": "Google Drive folders",
         "description": "One folder per line as Name | folder link (or just the link). Empty shows the whole My Drive.",
         "data": {
-          "folders": "Folders"
+          "folders": "Folders",
+          "hidden_sources": "Hidden media sources"
+        },
+        "data_description": {
+          "hidden_sources": "Media sources to hide from the Media browser root. They keep working everywhere else."
         }
       }
     },

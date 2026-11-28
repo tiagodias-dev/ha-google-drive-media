@@ -27,6 +27,10 @@ https://drive.google.com/drive/folders/<another-folder-id>
 
 A line with only a link uses the folder's own name. If you leave the list empty, the browser shows the whole *My Drive*.
 
+## Hide other media sources
+
+Under **Configure** you can also pick media sources to hide from the root of the Media browser (for example *Camera* or *Text-to-speech*). They are only hidden from that list: they keep working for media players, notifications and dashboards.
+
 ## Behaviour
 
 | File type | In the Media browser |

@@ -34,7 +34,11 @@
         "title": "Pastas do Google Drive",
         "description": "Uma pasta por linha, no formato Nome | link da pasta (ou só o link). Vazio mostra o Meu Drive inteiro.",
         "data": {
-          "folders": "Pastas"
+          "folders": "Pastas",
+          "hidden_sources": "Fontes ocultas na Multimédia"
+        },
+        "data_description": {
+          "hidden_sources": "Fontes a esconder na raiz da Multimédia. Continuam a funcionar no resto do Home Assistant."
         }
       }
     },

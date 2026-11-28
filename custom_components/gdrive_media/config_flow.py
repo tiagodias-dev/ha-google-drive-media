@@ -10,10 +10,18 @@ from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlowR
 from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+)
 
 from .api import parse_folders
-from .const import API_BASE, CONF_FOLDERS, DOMAIN, SCOPE
+from .const import API_BASE, CONF_FOLDERS, CONF_HIDDEN_SOURCES, DOMAIN, SCOPE
+from .hide import async_available_sources
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,9 +79,29 @@ class DriveOptionsFlow(OptionsFlow):
             if len(parse_folders(text)) != len(lines):
                 errors[CONF_FOLDERS] = "invalid_folder"
             else:
-                return self.async_create_entry(data={CONF_FOLDERS: text})
-        current = self.config_entry.options.get(CONF_FOLDERS, "")
+                return self.async_create_entry(
+                    data={CONF_FOLDERS: text, CONF_HIDDEN_SOURCES: user_input.get(CONF_HIDDEN_SOURCES, [])}
+                )
+        options = self.config_entry.options
+        hidden = list(options.get(CONF_HIDDEN_SOURCES, []))
+        sources = await async_available_sources(self.hass)
+        for domain in hidden:
+            sources.setdefault(domain, domain)
         schema = vol.Schema(
-            {vol.Optional(CONF_FOLDERS, default=current): TextSelector(TextSelectorConfig(multiline=True))}
+            {
+                vol.Optional(CONF_FOLDERS, default=options.get(CONF_FOLDERS, "")): TextSelector(
+                    TextSelectorConfig(multiline=True)
+                ),
+                vol.Optional(CONF_HIDDEN_SOURCES, default=hidden): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value=domain, label=name)
+                            for domain, name in sorted(sources.items(), key=lambda item: item[1].lower())
+                        ],
+                        multiple=True,
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+            }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
