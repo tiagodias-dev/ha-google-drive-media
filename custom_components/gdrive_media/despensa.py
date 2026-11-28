@@ -121,6 +121,16 @@ class Despensa:
         self._guardar()
         return linha
 
+    def esquecer(self, pid: str) -> None:
+        """Deixa de seguir o produto: sai do stock e do histórico de movimentos (um produto criado à mão sai também do catálogo)."""
+        self.stock.pop(pid, None)
+        self.movimentos = [m for m in self.movimentos if m.get("pid") != pid]
+        if pid in self.custom:
+            del self.custom[pid]
+            self.catalogo.pop(pid, None)
+            self.lista = [i for i in self.lista if i.get("pid") != pid]
+        self._guardar()
+
     def criar_produto(self, nome: str, categoria: str, unidade: str) -> dict[str, Any]:
         nome = nome.strip()
         if not nome:
@@ -297,7 +307,7 @@ async def async_setup(hass: HomeAssistant) -> Despensa:
     d = Despensa(hass)
     await d.async_load()
     hass.data[_DATA] = d
-    for cmd in (ws_get, ws_stock, ws_produto, ws_lista_add, ws_lista_update, ws_lista_remove, ws_propor, ws_aplicar, ws_rejeitar, ws_ia):
+    for cmd in (ws_get, ws_stock, ws_esquecer, ws_produto, ws_lista_add, ws_lista_update, ws_lista_remove, ws_propor, ws_aplicar, ws_rejeitar, ws_ia):
         websocket_api.async_register_command(hass, cmd)
     return d
 
@@ -330,6 +340,15 @@ def ws_stock(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         connection.send_result(msg["id"], d.estado())
     except ValueError as err:
         _erro(connection, msg, err)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "gdrive_media/despensa/esquecer", vol.Required("pid"): str})
+@callback
+def ws_esquecer(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    d = despensa(hass)
+    d.esquecer(msg["pid"])
+    connection.send_result(msg["id"], d.estado())
 
 
 @websocket_api.require_admin

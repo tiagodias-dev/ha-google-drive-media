@@ -115,7 +115,8 @@ class DespensaStockCard extends Base {
           <td class="n"><span class="qtd ${cls}"><button data-menos="${p.id}" title="Gastei" ${s.qtd <= 0 ? "disabled" : ""}>−</button><b>${num(s.qtd)} ${p.unidade}</b><button data-mais="${p.id}" title="Entrou">+</button></span></td>
           <td class="n nota">mín. <input type="number" data-min="${p.id}" value="${s.minimo ?? 1}" min="0" step="${passo(p.unidade)}" style="width:64px"></td>
           <td class="n"><button class="chip ${s.habitual ? "on" : ""}" data-hab="${p.id}" title="Entra nas sugestões da lista de compras">habitual</button>
-            <button class="chip" data-lista="${p.id}" title="Juntar à lista de compras">+ lista</button></td></tr>`;
+            <button class="chip" data-lista="${p.id}" title="Juntar à lista de compras">+ lista</button>
+            ${d.stock[p.id] ? `<button class="chip" data-esq="${p.id}" title="Deixar de seguir este produto">${this._esq === p.id ? "Confirmar: tirar do stock" : "✕"}</button>` : ""}</td></tr>`;
       }).join("");
       body = `
         ${(d.propostas || []).map((p) => this._proposta(p)).join("")}
@@ -140,6 +141,10 @@ class DespensaStockCard extends Base {
     on("[data-min]", "change", (el) => this._ws("stock", { pid: el.dataset.min, minimo: Number(el.value) }));
     on("[data-hab]", "click", (el) => this._ws("stock", { pid: el.dataset.hab, habitual: !(d.stock[el.dataset.hab] || {}).habitual }));
     on("[data-lista]", "click", (el) => this._ws("lista_add", { pid: el.dataset.lista, qtd: this._prod(el.dataset.lista).qtd_habitual || 1 }));
+    on("[data-esq]", "click", (el) => {
+      if (this._esq !== el.dataset.esq) { this._esq = el.dataset.esq; this._render(); return; }
+      this._esq = null; this._ws("esquecer", { pid: el.dataset.esq });
+    });
     r.getElementById("so").addEventListener("change", (e) => { this._so = e.target.value; this._render(); });
     r.getElementById("cat").addEventListener("change", (e) => { this._cat = e.target.value; this._render(); });
     r.getElementById("q").addEventListener("change", (e) => { this._q = e.target.value.trim(); this._render(); });
