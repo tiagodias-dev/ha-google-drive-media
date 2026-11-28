@@ -1,5 +1,10 @@
 DOMAIN = "gdrive_media"
-SCOPE = "https://www.googleapis.com/auth/drive.readonly"
+SCOPES = (
+    "https://www.googleapis.com/auth/drive.readonly",
+    "https://www.googleapis.com/auth/gmail.readonly",
+)
+SCOPE = " ".join(SCOPES)
+STATIC_URL = "/gdrive_media_static"
 OAUTH2_AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
 OAUTH2_TOKEN = "https://oauth2.googleapis.com/token"
 API_BASE = "https://www.googleapis.com/drive/v3"

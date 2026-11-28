@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from aiohttp import ClientError, ClientResponseError, web
 
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_entry_oauth2_flow
 
-from . import hide
+from . import gmail, hide
 from .api import DriveClient
-from .const import DOMAIN
+from .const import DOMAIN, SCOPES, STATIC_URL
 
 type DriveConfigEntry = ConfigEntry[DriveClient]
 
@@ -29,12 +31,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: DriveConfigEntry) -> boo
         raise ConfigEntryNotReady from err
     except ClientError as err:
         raise ConfigEntryNotReady from err
+    granted = set((oauth.token.get("scope") or "").split())
+    if not set(SCOPES) <= granted:
+        raise ConfigEntryAuthFailed("Missing Google permissions; re-authorize to add Gmail access")
 
     entry.runtime_data = DriveClient(hass, oauth)
     hide.async_install(hass)
     if not hass.data.get(_VIEW_KEY):
         hass.http.register_view(DriveProxyView(hass))
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "www"), False)]
+        )
         hass.data[_VIEW_KEY] = True
+    gmail.async_register(hass)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 

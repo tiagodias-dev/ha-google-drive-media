@@ -31,6 +31,20 @@ A line with only a link uses the folder's own name. If you leave the list empty,
 
 Under **Configure** you can also pick media sources to hide from the root of the Media browser (for example *Camera* or *Text-to-speech*). They are only hidden from that list: they keep working for media players, notifications and dashboards.
 
+## Gmail (read-only)
+
+The same Google account also gives read-only Gmail access (`gmail.readonly`). Two Lovelace cards are served by the integration at `/gdrive_media_static/gmail-cards.js` (add it as a dashboard resource, type *JavaScript module*):
+
+```yaml
+type: custom:gmail-list-card      # inbox table: from, subject, date, attachments, search, paging
+message_path: /dashboard/email-view
+---
+type: custom:gmail-message-card   # opened email (sandboxed body) with attachment links
+list_path: /dashboard/email
+```
+
+Only admin users can use the Gmail commands and attachment downloads. Upgrading from a version without Gmail asks you to re-authenticate once.
+
 ## Behaviour
 
 | File type | In the Media browser |

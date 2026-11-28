@@ -1,6 +1,6 @@
 {
   "domain": "gdrive_media",
-  "name": "Google Drive Media",
+  "name": "Google Drive Media & Gmail",
   "codeowners": ["@tiagodias-dev"],
   "config_flow": true,
   "dependencies": ["application_credentials", "http", "media_source"],
@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/tiagodias-dev/ha-google-drive-media/issues",
   "requirements": [],
-  "version": "0.5.0"
+  "version": "0.6.0"
 }

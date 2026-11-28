@@ -1,0 +1,255 @@
+const fmtDate = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: d.getFullYear() === now.getFullYear() ? undefined : "2-digit" });
+};
+
+const fmtFull = (iso) => (iso ? new Date(iso).toLocaleString("pt-PT", { dateStyle: "full", timeStyle: "short" }) : "");
+
+const fmtSize = (n) => {
+  if (!n) return "";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return `${i ? n.toFixed(1).replace(".", ",") : n} ${u[i]}`;
+};
+
+const senderName = (from) => {
+  const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(from || "");
+  return m ? (m[1] || m[2]) : (from || "");
+};
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const BASE_CSS = `
+  :host { display: block; }
+  ha-card { overflow: hidden; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--divider-color); flex-wrap: wrap; }
+  .bar h2 { margin: 0; font-size: 1.1em; font-weight: 500; flex: 1 1 auto; }
+  input, select { font: inherit; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 6px 10px; }
+  input { min-width: 180px; flex: 1 1 220px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--divider-color); background: none; color: var(--primary-color); border-radius: 8px; padding: 6px 12px; }
+  button:disabled { opacity: .4; cursor: default; }
+  .msg { padding: 24px 16px; color: var(--secondary-text-color); }
+  .err { color: var(--error-color); }
+`;
+
+class GmailListCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { title: "Email", label: "INBOX", limit: 25, message_path: "/apple-home/email-ver", ...config };
+    this._tokens = [null];
+    this._page = 0;
+    this._query = "";
+    this._label = this._config.label;
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._render();
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) { this._loadLabels(); this._load(); }
+  }
+
+  getCardSize() { return 10; }
+  getGridOptions() { return { columns: "full", rows: "auto" }; }
+
+  async _loadLabels() {
+    try {
+      const labels = await this._hass.callWS({ type: "gdrive_media/gmail/labels" });
+      const order = ["INBOX", "STARRED", "IMPORTANT", "SENT", "DRAFT", "SPAM", "TRASH"];
+      const names = { INBOX: "Caixa de entrada", STARRED: "Com estrela", IMPORTANT: "Importante", SENT: "Enviados", DRAFT: "Rascunhos", SPAM: "Spam", TRASH: "Lixo", "": "Todo o correio" };
+      const system = order.filter((id) => labels.some((l) => l.id === id)).map((id) => ({ id, name: names[id] }));
+      const user = labels.filter((l) => l.type === "user").sort((a, b) => a.name.localeCompare(b.name));
+      this._labels = [...system, { id: "", name: names[""] }, ...user];
+      this._render();
+    } catch (e) { /* labels are optional */ }
+  }
+
+  async _load() {
+    this._loading = true; this._error = null; this._render();
+    try {
+      const res = await this._hass.callWS({
+        type: "gdrive_media/gmail/list",
+        label: this._label || null,
+        query: this._query || null,
+        page_token: this._tokens[this._page],
+        limit: this._config.limit,
+      });
+      this._messages = res.messages;
+      this._tokens[this._page + 1] = res.next_page_token || undefined;
+    } catch (e) {
+      this._error = e.code === "reauth_required" ? "Falta autorizar o Gmail: Definições → Dispositivos e serviços → Google Drive Media → Reautenticar." : (e.message || String(e));
+    }
+    this._loading = false; this._render();
+  }
+
+  _open(id) {
+    const path = `${this._config.message_path}?id=${encodeURIComponent(id)}`;
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  _render() {
+    if (!this.shadowRoot || !this._config) return;
+    const rows = (this._messages || []).map((m) => `
+      <tr data-id="${esc(m.id)}" class="${m.unread ? "unread" : ""}">
+        <td class="from" title="${esc(m.from)}">${esc(senderName(m.from))}</td>
+        <td class="subj"><span class="s">${esc(m.subject || "(sem assunto)")}</span><span class="snip"> — ${esc(m.snippet)}</span></td>
+        <td class="att">${m.attachments ? "📎" : ""}</td>
+        <td class="date" title="${esc(fmtFull(m.date))}">${esc(fmtDate(m.date))}</td>
+      </tr>`).join("");
+    const labelOptions = (this._labels || [{ id: this._label, name: "Caixa de entrada" }])
+      .map((l) => `<option value="${esc(l.id)}" ${l.id === (this._label || "") ? "selected" : ""}>${esc(l.name)}</option>`).join("");
+    this.shadowRoot.innerHTML = `
+      <style>${BASE_CSS}
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th { text-align: left; font-weight: 500; font-size: .85em; color: var(--secondary-text-color); padding: 8px 12px; border-bottom: 1px solid var(--divider-color); }
+        td { padding: 10px 12px; border-bottom: 1px solid var(--divider-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        tr[data-id] { cursor: pointer; }
+        tr[data-id]:hover td { background: var(--secondary-background-color); }
+        tr.unread td { font-weight: 600; }
+        .from { width: 24%; } .att { width: 32px; text-align: center; } .date { width: 90px; text-align: right; color: var(--secondary-text-color); }
+        .snip { color: var(--secondary-text-color); font-weight: 400; }
+        .pager { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; }
+        @media (max-width: 600px) { .from { width: 34%; } .snip { display: none; } }
+      </style>
+      <ha-card>
+        <div class="bar">
+          <h2>${esc(this._config.title)}</h2>
+          <select id="label">${labelOptions}</select>
+          <input id="q" type="search" placeholder="Pesquisar (ex.: from:edp has:attachment)" value="${esc(this._query)}">
+          <button id="refresh" title="Atualizar">↻</button>
+        </div>
+        ${this._error ? `<div class="msg err">${esc(this._error)}</div>` : ""}
+        ${this._loading && !this._messages ? `<div class="msg">A carregar…</div>` : ""}
+        ${this._messages && !this._messages.length && !this._loading ? `<div class="msg">Sem emails.</div>` : ""}
+        ${this._messages && this._messages.length ? `
+          <table>
+            <thead><tr><th class="from">De</th><th>Assunto</th><th class="att"></th><th class="date">Data</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>` : ""}
+        <div class="pager">
+          <button id="prev" ${this._page === 0 || this._loading ? "disabled" : ""}>‹ Anteriores</button>
+          <button id="next" ${!this._tokens[this._page + 1] || this._loading ? "disabled" : ""}>Seguintes ›</button>
+        </div>
+      </ha-card>`;
+    const root = this.shadowRoot;
+    root.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => this._open(tr.dataset.id)));
+    root.getElementById("label").addEventListener("change", (e) => { this._label = e.target.value; this._reset(); });
+    root.getElementById("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { this._query = e.target.value.trim(); this._reset(); } });
+    root.getElementById("refresh").addEventListener("click", () => this._load());
+    root.getElementById("prev").addEventListener("click", () => { this._page--; this._load(); });
+    root.getElementById("next").addEventListener("click", () => { this._page++; this._load(); });
+  }
+
+  _reset() { this._tokens = [null]; this._page = 0; this._messages = null; this._load(); }
+}
+
+class GmailMessageCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { list_path: "/apple-home/email", ...config };
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._onLocation = () => this._check();
+    this._render();
+  }
+
+  connectedCallback() { window.addEventListener("location-changed", this._onLocation); window.addEventListener("popstate", this._onLocation); this._check(); }
+  disconnectedCallback() { window.removeEventListener("location-changed", this._onLocation); window.removeEventListener("popstate", this._onLocation); }
+
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._check(); }
+  getCardSize() { return 12; }
+  getGridOptions() { return { columns: "full", rows: "auto" }; }
+
+  _check() {
+    if (!this._hass) return;
+    const id = new URLSearchParams(location.search).get("id");
+    if (id && id !== this._id) { this._id = id; this._load(); }
+    if (!id) { this._id = null; this._message = null; this._render(); }
+  }
+
+  async _load() {
+    this._loading = true; this._error = null; this._message = null; this._render();
+    try {
+      this._message = await this._hass.callWS({ type: "gdrive_media/gmail/get", message_id: this._id });
+    } catch (e) {
+      this._error = e.code === "reauth_required" ? "Falta autorizar o Gmail: Definições → Dispositivos e serviços → Google Drive Media → Reautenticar." : (e.message || String(e));
+    }
+    this._loading = false; this._render();
+  }
+
+  _back() {
+    history.pushState(null, "", this._config.list_path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  _render() {
+    if (!this.shadowRoot || !this._config) return;
+    const m = this._message;
+    let body = "";
+    if (m) {
+      const atts = m.attachments.map((a) => `
+        <a class="att" href="${esc(a.url)}" target="_blank" rel="noopener">
+          <span class="ico">${a.mime_type.startsWith("image/") ? "🖼️" : a.mime_type === "application/pdf" ? "📄" : "📎"}</span>
+          <span class="nm">${esc(a.filename)}</span><span class="sz">${esc(fmtSize(a.size))}</span>
+        </a>`).join("");
+      body = `
+        <div class="head">
+          <h2>${esc(m.subject || "(sem assunto)")}</h2>
+          <div class="meta"><b>De:</b> ${esc(m.from)}</div>
+          <div class="meta"><b>Para:</b> ${esc(m.to)}${m.cc ? ` · <b>Cc:</b> ${esc(m.cc)}` : ""}</div>
+          <div class="meta"><b>Data:</b> ${esc(fmtFull(m.date))}</div>
+        </div>
+        ${m.attachments.length ? `<div class="atts"><div class="lbl">Anexos (${m.attachments.length})</div>${atts}</div>` : ""}
+        <iframe id="body" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>`;
+    }
+    this.shadowRoot.innerHTML = `
+      <style>${BASE_CSS}
+        .head { padding: 16px; border-bottom: 1px solid var(--divider-color); }
+        .head h2 { margin: 0 0 8px; font-size: 1.25em; font-weight: 500; }
+        .meta { color: var(--secondary-text-color); font-size: .9em; line-height: 1.6; word-break: break-word; }
+        .meta b { color: var(--primary-text-color); font-weight: 500; }
+        .atts { padding: 12px 16px; border-bottom: 1px solid var(--divider-color); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .atts .lbl { width: 100%; font-size: .85em; color: var(--secondary-text-color); }
+        a.att { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--divider-color); border-radius: 8px; color: var(--primary-text-color); text-decoration: none; max-width: 100%; }
+        a.att:hover { border-color: var(--primary-color); }
+        a.att .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+        a.att .sz { color: var(--secondary-text-color); font-size: .85em; }
+        iframe { display: block; width: 100%; min-height: 480px; border: 0; background: #fff; }
+      </style>
+      <ha-card>
+        <div class="bar">
+          <button id="back">‹ Voltar</button>
+          <span style="flex:1"></span>
+          ${m ? `<a href="${esc(m.gmail_url)}" target="_blank" rel="noopener"><button>Abrir no Gmail</button></a>` : ""}
+        </div>
+        ${!this._id ? `<div class="msg">Escolhe um email na lista.</div>` : ""}
+        ${this._loading ? `<div class="msg">A carregar…</div>` : ""}
+        ${this._error ? `<div class="msg err">${esc(this._error)}</div>` : ""}
+        ${body}
+      </ha-card>`;
+    this.shadowRoot.getElementById("back").addEventListener("click", () => this._back());
+    const frame = this.shadowRoot.getElementById("body");
+    if (frame && m) {
+      const content = m.html
+        ? m.html
+        : `<pre style="white-space:pre-wrap;font:14px/1.5 system-ui,sans-serif;margin:0">${esc(m.text || m.snippet || "")}</pre>`;
+      frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:16px;font:14px/1.5 system-ui,sans-serif;color:#202124;word-break:break-word}img{max-width:100%;height:auto}</style></head><body>${content}</body></html>`;
+      frame.addEventListener("load", () => {
+        try { frame.style.height = `${Math.max(480, frame.contentDocument.documentElement.scrollHeight + 24)}px`; } catch (e) { /* cross-origin sandbox */ }
+      });
+    }
+  }
+}
+
+customElements.define("gmail-list-card", GmailListCard);
+customElements.define("gmail-message-card", GmailMessageCard);
+window.customCards = window.customCards || [];
+window.customCards.push(
+  { type: "gmail-list-card", name: "Gmail · lista", description: "Lista de emails do Gmail (Google Drive Media)" },
+  { type: "gmail-message-card", name: "Gmail · email", description: "Email aberto com anexos (Google Drive Media)" },
+);
