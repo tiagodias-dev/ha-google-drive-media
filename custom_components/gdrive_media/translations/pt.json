@@ -35,10 +35,12 @@
         "description": "Uma pasta por linha, no formato Nome | link da pasta (ou só o link). Vazio mostra o Meu Drive inteiro.",
         "data": {
           "folders": "Pastas",
-          "hidden_sources": "Fontes ocultas na Multimédia"
+          "hidden_sources": "Fontes ocultas na Multimédia",
+          "radio_country_first": "Radio Browser: país da casa primeiro"
         },
         "data_description": {
-          "hidden_sources": "Fontes a esconder na raiz da Multimédia. Continuam a funcionar no resto do Home Assistant."
+          "hidden_sources": "Fontes a esconder na raiz da Multimédia. Continuam a funcionar no resto do Home Assistant.",
+          "radio_country_first": "Mostra o país definido no Home Assistant no topo da lista do Radio Browser."
         }
       }
     },

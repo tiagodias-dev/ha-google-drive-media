@@ -5,7 +5,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_HIDDEN_SOURCES, DOMAIN
+from .const import CONF_HIDDEN_SOURCES, CONF_RADIO_COUNTRY_FIRST, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 _STATE_KEY = f"{DOMAIN}_hidden_sources"
@@ -17,6 +17,23 @@ def _hidden(hass: HomeAssistant) -> set[str]:
         hidden.update(entry.options.get(CONF_HIDDEN_SOURCES, []))
     hidden.discard(DOMAIN)
     return hidden
+
+
+def _radio_country_first(hass: HomeAssistant) -> bool:
+    return any(
+        entry.options.get(CONF_RADIO_COUNTRY_FIRST, False) for entry in hass.config_entries.async_entries(DOMAIN)
+    )
+
+
+def _pin_country(hass: HomeAssistant, children: list[Any]) -> list[Any]:
+    country = (hass.config.country or "").upper()
+    if not country:
+        return children
+    target = f"country/{country}"
+    pinned = [child for child in children if getattr(child, "identifier", None) == target]
+    if not pinned:
+        return children
+    return pinned + [child for child in children if getattr(child, "identifier", None) != target]
 
 
 def async_install(hass: HomeAssistant) -> None:
@@ -34,7 +51,15 @@ def async_install(hass: HomeAssistant) -> None:
 
     async def async_browse(self: Any, *args: Any, **kwargs: Any) -> Any:
         result = await original(self, *args, **kwargs)
-        if getattr(self, "domain", None) is None and getattr(result, "children", None):
+        domain = getattr(self, "domain", None)
+        if (
+            domain == "radio_browser"
+            and not getattr(self, "identifier", None)
+            and getattr(result, "children", None)
+            and _radio_country_first(self.hass)
+        ):
+            result.children = _pin_country(self.hass, result.children)
+        if domain is None and getattr(result, "children", None):
             hidden = _hidden(self.hass)
             if hidden:
                 result.children = [

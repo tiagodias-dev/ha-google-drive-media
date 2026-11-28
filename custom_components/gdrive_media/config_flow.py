@@ -11,6 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -20,7 +21,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import parse_folders
-from .const import API_BASE, CONF_FOLDERS, CONF_HIDDEN_SOURCES, DOMAIN, SCOPE
+from .const import API_BASE, CONF_FOLDERS, CONF_HIDDEN_SOURCES, CONF_RADIO_COUNTRY_FIRST, DOMAIN, SCOPE
 from .hide import async_available_sources
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,7 +81,11 @@ class DriveOptionsFlow(OptionsFlow):
                 errors[CONF_FOLDERS] = "invalid_folder"
             else:
                 return self.async_create_entry(
-                    data={CONF_FOLDERS: text, CONF_HIDDEN_SOURCES: user_input.get(CONF_HIDDEN_SOURCES, [])}
+                    data={
+                        CONF_FOLDERS: text,
+                        CONF_HIDDEN_SOURCES: user_input.get(CONF_HIDDEN_SOURCES, []),
+                        CONF_RADIO_COUNTRY_FIRST: user_input.get(CONF_RADIO_COUNTRY_FIRST, False),
+                    }
                 )
         options = self.config_entry.options
         hidden = list(options.get(CONF_HIDDEN_SOURCES, []))
@@ -102,6 +107,9 @@ class DriveOptionsFlow(OptionsFlow):
                         mode=SelectSelectorMode.LIST,
                     )
                 ),
+                vol.Optional(
+                    CONF_RADIO_COUNTRY_FIRST, default=options.get(CONF_RADIO_COUNTRY_FIRST, False)
+                ): BooleanSelector(),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

@@ -35,10 +35,12 @@
         "description": "One folder per line as Name | folder link (or just the link). Empty shows the whole My Drive.",
         "data": {
           "folders": "Folders",
-          "hidden_sources": "Hidden media sources"
+          "hidden_sources": "Hidden media sources",
+          "radio_country_first": "Radio Browser: home country first"
         },
         "data_description": {
-          "hidden_sources": "Media sources to hide from the Media browser root. They keep working everywhere else."
+          "hidden_sources": "Media sources to hide from the Media browser root. They keep working everywhere else.",
+          "radio_country_first": "Show the country set in Home Assistant at the top of the Radio Browser list."
         }
       }
     },
