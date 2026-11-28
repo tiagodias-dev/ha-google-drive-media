@@ -17,6 +17,7 @@ from homeassistant.components.media_source import (
 )
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .api import DriveClient, parse_folders
 from .const import CONF_FOLDERS, DOMAIN, FOLDER_MIME, ROOT_ID
@@ -40,11 +41,33 @@ def _kind(file: dict[str, Any]) -> tuple[MediaClass, str, bool, bool]:
         return MediaClass.MUSIC, mime, True, False
     if file.get("thumbnailLink"):
         return MediaClass.IMAGE, "image/jpeg", True, False
-    return MediaClass.URL, mime or "application/octet-stream", False, False
+    return MediaClass.APP, mime or "application/octet-stream", False, False
+
+
+def _size(value: Any) -> str | None:
+    try:
+        size = float(value)
+    except (TypeError, ValueError):
+        return None
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            text = f"{size:.0f}" if unit == "B" else f"{size:.1f}".replace(".", ",")
+            return f"{text} {unit}"
+        size /= 1024
+    return None
+
+
+def _row_title(file: dict[str, Any]) -> str:
+    parts = [file.get("name", file.get("id", ""))]
+    if (modified := dt_util.parse_datetime(file.get("modifiedTime") or "")) is not None:
+        parts.append(dt_util.as_local(modified).strftime("%d/%m/%Y %H:%M"))
+    if file.get("mimeType") != FOLDER_MIME and (size := _size(file.get("size"))):
+        parts.append(size)
+    return "  ·  ".join(parts)
 
 
 class DriveMediaSource(MediaSource):
-    name = "Google Drive"
+    name = "Drive"
 
     def __init__(self, hass: HomeAssistant) -> None:
         super().__init__(DOMAIN)
@@ -66,7 +89,7 @@ class DriveMediaSource(MediaSource):
     def _sign(self, path: str) -> str:
         return async_sign_path(self.hass, path, _THUMB_TTL)
 
-    def _node(self, entry_id: str, file: dict[str, Any]) -> BrowseMediaSource:
+    def _node(self, entry_id: str, file: dict[str, Any], row: bool = False) -> BrowseMediaSource:
         media_class, content_type, can_play, can_expand = _kind(file)
         thumbnail = None
         if file.get("thumbnailLink") and not can_expand:
@@ -76,7 +99,7 @@ class DriveMediaSource(MediaSource):
             identifier=f"{entry_id}/{file['id']}",
             media_class=media_class,
             media_content_type=content_type,
-            title=file.get("name", file["id"]),
+            title=_row_title(file) if row else file.get("name", file["id"]),
             can_play=can_play,
             can_expand=can_expand,
             thumbnail=thumbnail,
@@ -137,8 +160,8 @@ class DriveMediaSource(MediaSource):
         meta = {"name": "Meu Drive"} if folder_id == ROOT_ID else await client.get(folder_id)
         files = await client.children(folder_id)
         node = self._directory(f"{entry.entry_id}/{folder_id}", meta.get("name", folder_id), [])
-        node.children = [self._node(entry.entry_id, file) for file in files]
-        node.children_media_class = MediaClass.DIRECTORY
+        node.children = [self._node(entry.entry_id, file, row=True) for file in files]
+        node.children_media_class = MediaClass.URL
         return node
 
     async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
