@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_entry_oauth2_flow
 
-from . import faturas, gmail, hide
+from . import despensa, faturas, gmail, hide
 from .api import DriveClient
 from .const import DOMAIN, SCOPES, STATIC_URL
 
@@ -48,6 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DriveConfigEntry) -> boo
         hass.data[_VIEW_KEY] = True
     gmail.async_register(hass)
     await faturas.async_setup(hass)
+    await despensa.async_setup(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True

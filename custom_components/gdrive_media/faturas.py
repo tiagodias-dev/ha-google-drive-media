@@ -327,8 +327,26 @@ class FaturasManager:
             )
             self.records.insert(0, record)
             await self._save()
+            self._propor_stock(record)
             self.hass.bus.async_fire(f"{DOMAIN}_fatura_nova", {k: record.get(k) for k in ("id", "comerciante", "total", "data_documento", "categoria_sugerida", "estado")})
             return record
+
+    def _propor_stock(self, record: dict[str, Any]) -> None:
+        """Fatura de compras validada: a IA prepara a entrada em stock, que fica à espera da confirmação do utilizador."""
+        from .despensa import despensa
+
+        d = despensa(self.hass)
+        if (
+            d is None or record.get("estado") != "ok" or record.get("tipo_documento") != "recibo_compra"
+            or not record.get("linhas") or record.get("stock_aplicado") or record["id"] in d.propostas
+        ):
+            return
+
+        async def run() -> None:
+            if await d.propor(record):
+                await self._save()
+
+        self.hass.async_create_task(run())
 
     async def guardar_anexo(self, entry: ConfigEntry, data: bytes, filename: str, mime: str | None) -> dict[str, Any]:
         mime = mime or mimetypes.guess_type(filename)[0] or "application/octet-stream"
@@ -343,12 +361,18 @@ class FaturasManager:
             if record["id"] == record_id:
                 record.update(changes)
                 await self._save()
+                if changes.get("estado") == "ok":
+                    self._propor_stock(record)
                 return record
         return None
 
     async def remover(self, record_id: str) -> bool:
         before = len(self.records)
         self.records = [r for r in self.records if r["id"] != record_id]
+        from .despensa import despensa
+
+        if (d := despensa(self.hass)) is not None:
+            d.rejeitar(record_id)
         if len(self.records) != before:
             await self._save()
             return True

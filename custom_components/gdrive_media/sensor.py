@@ -9,12 +9,13 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SIGNAL_FATURAS
+from .const import DOMAIN, SIGNAL_DESPENSA, SIGNAL_FATURAS
+from .despensa import despensa
 from .faturas import manager
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([FaturasMesSensor(entry), FaturasReverSensor(entry)])
+    async_add_entities([FaturasMesSensor(entry), FaturasReverSensor(entry), DespensaFaltaSensor(entry), ListaComprasSensor(entry)])
 
 
 class _FaturasSensor(SensorEntity):
@@ -71,3 +72,53 @@ class FaturasReverSensor(_FaturasSensor):
     @property
     def native_value(self) -> int:
         return sum(1 for r in self._records() if r.get("estado") == "rever")
+
+
+class _DespensaSensor(SensorEntity):
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+
+    def __init__(self, entry: ConfigEntry) -> None:
+        self._attr_unique_id = f"{entry.entry_id}_{self._key}"
+        self._attr_device_info = {"identifiers": {(DOMAIN, f"{entry.entry_id}_despensa")}, "name": "Despensa", "manufacturer": "Google Drive Media"}
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_DESPENSA, self._refresh))
+
+    @callback
+    def _refresh(self) -> None:
+        self.async_write_ha_state()
+
+
+class DespensaFaltaSensor(_DespensaSensor):
+    _key = "despensa_em_falta"
+    _attr_name = "Em falta"
+    _attr_icon = "mdi:package-variant-remove"
+    _attr_native_unit_of_measurement = "produtos"
+
+    @property
+    def native_value(self) -> int:
+        d = despensa(self.hass)
+        return len(d.sugestoes()) if d else 0
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        d = despensa(self.hass)
+        return {"produtos": [s["nome"] for s in d.sugestoes()] if d else []}
+
+
+class ListaComprasSensor(_DespensaSensor):
+    _key = "lista_compras"
+    _attr_name = "Lista de compras"
+    _attr_icon = "mdi:cart-outline"
+    _attr_native_unit_of_measurement = "artigos"
+
+    @property
+    def native_value(self) -> int:
+        d = despensa(self.hass)
+        return sum(1 for i in d.lista if not i.get("feito")) if d else 0
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        d = despensa(self.hass)
+        return {"artigos": [f"{i['nome']} ({i['qtd']:g} {i['unidade']})" for i in d.lista if not i.get("feito")] if d else []}

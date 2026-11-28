@@ -1,0 +1,96 @@
+{
+  "Laticínios e ovos": [
+    ["leite_meio_gordo", "Leite meio-gordo", "L", 6], ["leite_magro", "Leite magro", "L", 6], ["leite_gordo", "Leite gordo", "L", 6],
+    ["leite_sem_lactose", "Leite sem lactose", "L", 6], ["bebida_vegetal", "Bebida vegetal", "L", 2], ["iogurte_natural", "Iogurte natural", "UN", 8],
+    ["iogurte_aromas", "Iogurte de aromas", "UN", 8], ["iogurte_grego", "Iogurte grego", "UN", 4], ["iogurte_liquido", "Iogurte líquido", "UN", 6],
+    ["manteiga", "Manteiga", "UN", 1], ["margarina", "Margarina", "UN", 1], ["queijo_flamengo", "Queijo flamengo fatiado", "UN", 1],
+    ["queijo_fresco", "Queijo fresco", "UN", 2], ["queijo_ralado", "Queijo ralado", "UN", 1], ["queijo_curado", "Queijo curado", "UN", 1],
+    ["requeijao", "Requeijão", "UN", 1], ["natas", "Natas para culinária", "UN", 2], ["ovos", "Ovos", "UN", 12]
+  ],
+  "Padaria e cereais": [
+    ["pao", "Pão", "UN", 6], ["pao_forma", "Pão de forma", "UN", 1], ["tostas", "Tostas", "UN", 1], ["bolachas", "Bolachas", "UN", 2],
+    ["cereais", "Cereais de pequeno-almoço", "UN", 1], ["aveia", "Flocos de aveia", "UN", 1], ["granola", "Granola", "UN", 1],
+    ["farinha", "Farinha de trigo", "KG", 1], ["pao_ralado", "Pão ralado", "UN", 1], ["wraps", "Tortilhas / wraps", "UN", 1]
+  ],
+  "Mercearia": [
+    ["arroz_agulha", "Arroz agulha", "KG", 2], ["arroz_carolino", "Arroz carolino", "KG", 1], ["arroz_basmati", "Arroz basmati", "KG", 1],
+    ["massa_esparguete", "Esparguete", "UN", 2], ["massa_curta", "Massa curta", "UN", 2], ["massa_lasanha", "Massa de lasanha", "UN", 1],
+    ["couscous", "Cuscuz", "UN", 1], ["feijao_lata", "Feijão em lata", "UN", 3], ["grao_lata", "Grão-de-bico em lata", "UN", 3],
+    ["lentilhas", "Lentilhas", "UN", 1], ["atum_lata", "Atum em lata", "UN", 6], ["sardinha_lata", "Sardinha em lata", "UN", 2],
+    ["tomate_pelado", "Tomate pelado / polpa", "UN", 3], ["molho_tomate", "Molho de tomate", "UN", 1], ["milho_lata", "Milho em lata", "UN", 2],
+    ["cogumelos_lata", "Cogumelos em lata", "UN", 2], ["azeitonas", "Azeitonas", "UN", 1], ["azeite", "Azeite", "L", 1],
+    ["oleo", "Óleo alimentar", "L", 1], ["vinagre", "Vinagre", "L", 1], ["sal", "Sal", "KG", 1], ["acucar", "Açúcar", "KG", 1],
+    ["mel", "Mel", "UN", 1], ["compota", "Compota / doce", "UN", 1], ["manteiga_amendoim", "Manteiga de amendoim", "UN", 1],
+    ["chocolate", "Chocolate", "UN", 2], ["cacau", "Cacau / chocolate em pó", "UN", 1], ["cafe", "Café", "UN", 1],
+    ["cafe_capsulas", "Café em cápsulas", "UN", 20], ["cha", "Chá / infusões", "UN", 1], ["caldos", "Caldos", "UN", 1],
+    ["especiarias", "Especiarias", "UN", 1], ["pimenta", "Pimenta", "UN", 1], ["alho_po", "Alho em pó", "UN", 1],
+    ["maionese", "Maionese", "UN", 1], ["ketchup", "Ketchup", "UN", 1], ["mostarda", "Mostarda", "UN", 1],
+    ["molho_soja", "Molho de soja", "UN", 1], ["frutos_secos", "Frutos secos", "UN", 1], ["batatas_fritas", "Batatas fritas de pacote", "UN", 1],
+    ["fermento", "Fermento", "UN", 1], ["gelatina", "Gelatina", "UN", 2], ["leite_condensado", "Leite condensado", "UN", 1]
+  ],
+  "Frutas": [
+    ["banana", "Banana", "KG", 1], ["maca", "Maçã", "KG", 1], ["pera", "Pera", "KG", 1], ["laranja", "Laranja", "KG", 2],
+    ["tangerina", "Tangerina / clementina", "KG", 1], ["limao", "Limão", "KG", 0.5], ["uvas", "Uvas", "KG", 0.5], ["morangos", "Morangos", "UN", 1],
+    ["kiwi", "Kiwi", "KG", 0.5], ["ananas", "Ananás", "UN", 1], ["melao", "Melão / meloa", "UN", 1], ["melancia", "Melancia", "UN", 1],
+    ["pessego", "Pêssego / nectarina", "KG", 1], ["abacate", "Abacate", "UN", 2], ["manga", "Manga", "UN", 1], ["frutos_vermelhos", "Frutos vermelhos", "UN", 1]
+  ],
+  "Legumes e hortaliças": [
+    ["batata", "Batata", "KG", 2], ["batata_doce", "Batata-doce", "KG", 1], ["cebola", "Cebola", "KG", 1], ["alho", "Alho", "UN", 1],
+    ["cenoura", "Cenoura", "KG", 1], ["tomate", "Tomate", "KG", 1], ["alface", "Alface", "UN", 1], ["salada_embalada", "Salada embalada", "UN", 1],
+    ["pepino", "Pepino", "UN", 1], ["pimento", "Pimento", "UN", 2], ["courgette", "Courgette", "KG", 0.5], ["beringela", "Beringela", "UN", 1],
+    ["brocolos", "Brócolos", "UN", 1], ["couve", "Couve", "UN", 1], ["couve_flor", "Couve-flor", "UN", 1], ["espinafres", "Espinafres", "UN", 1],
+    ["cogumelos", "Cogumelos frescos", "UN", 1], ["abobora", "Abóbora", "KG", 1], ["alho_frances", "Alho-francês", "UN", 1],
+    ["ervas_aromaticas", "Ervas aromáticas frescas", "UN", 1], ["gengibre", "Gengibre", "UN", 1]
+  ],
+  "Talho": [
+    ["frango_inteiro", "Frango inteiro", "KG", 1.5], ["peito_frango", "Peito de frango", "KG", 1], ["coxas_frango", "Coxas / pernas de frango", "KG", 1],
+    ["peru", "Bifes de peru", "KG", 0.5], ["carne_picada", "Carne picada", "KG", 0.5], ["bifes_vaca", "Bifes de vaca", "KG", 0.5],
+    ["carne_estufar", "Carne de vaca para estufar", "KG", 0.5], ["porco_bifanas", "Bifanas / febras de porco", "KG", 0.5],
+    ["costeletas_porco", "Costeletas de porco", "KG", 0.5], ["entrecosto", "Entrecosto", "KG", 1], ["hamburgueres", "Hambúrgueres", "UN", 4],
+    ["salsichas_frescas", "Salsichas frescas", "UN", 1], ["bacon", "Bacon", "UN", 1]
+  ],
+  "Charcutaria": [
+    ["fiambre", "Fiambre", "UN", 1], ["fiambre_peru", "Fiambre de peru / frango", "UN", 1], ["presunto", "Presunto", "UN", 1],
+    ["chourico", "Chouriço", "UN", 1], ["salsichas_lata", "Salsichas em lata / frasco", "UN", 2], ["pate", "Paté", "UN", 1]
+  ],
+  "Peixaria": [
+    ["salmao", "Salmão", "KG", 0.5], ["pescada", "Pescada", "KG", 0.5], ["dourada", "Dourada / robalo", "KG", 0.5], ["bacalhau", "Bacalhau", "KG", 0.5],
+    ["camarao", "Camarão", "KG", 0.5], ["lulas", "Lulas / chocos", "KG", 0.5], ["delicias_mar", "Delícias do mar", "UN", 1]
+  ],
+  "Congelados": [
+    ["legumes_congelados", "Legumes congelados", "UN", 2], ["ervilhas_congeladas", "Ervilhas congeladas", "UN", 1], ["batata_congelada", "Batata pré-frita congelada", "UN", 1],
+    ["peixe_congelado", "Peixe congelado", "UN", 1], ["douradinhos", "Douradinhos / panados de peixe", "UN", 1], ["pizza_congelada", "Pizza congelada", "UN", 2],
+    ["refeicoes_congeladas", "Refeições congeladas", "UN", 2], ["gelado", "Gelado", "UN", 1], ["salgados_congelados", "Salgados congelados", "UN", 1]
+  ],
+  "Bebidas": [
+    ["agua", "Água", "L", 9], ["agua_gas", "Água com gás", "L", 2], ["sumo", "Sumo / néctar", "L", 2], ["refrigerante", "Refrigerante", "L", 2],
+    ["cerveja", "Cerveja", "UN", 6], ["vinho_tinto", "Vinho tinto", "UN", 1], ["vinho_branco", "Vinho branco", "UN", 1], ["ice_tea", "Ice tea", "L", 2]
+  ],
+  "Limpeza da casa": [
+    ["detergente_loica", "Detergente da loiça", "UN", 1], ["pastilhas_maquina_loica", "Pastilhas para máquina da loiça", "UN", 1], ["sal_maquina_loica", "Sal para máquina da loiça", "UN", 1],
+    ["abrilhantador", "Abrilhantador", "UN", 1], ["detergente_roupa", "Detergente da roupa", "UN", 1], ["amaciador", "Amaciador", "UN", 1],
+    ["lixivia", "Lixívia", "UN", 1], ["limpa_vidros", "Limpa-vidros", "UN", 1], ["multiusos", "Detergente multiusos", "UN", 1],
+    ["lava_tudo", "Lava-tudo (chão)", "UN", 1], ["desengordurante", "Desengordurante", "UN", 1], ["limpa_wc", "Limpa-sanitas", "UN", 1],
+    ["esfregoes", "Esfregões / esponjas", "UN", 1], ["panos_limpeza", "Panos de limpeza", "UN", 1], ["sacos_lixo", "Sacos do lixo", "UN", 1],
+    ["papel_cozinha", "Papel de cozinha", "UN", 1], ["papel_aluminio", "Papel de alumínio", "UN", 1], ["pelicula", "Película aderente", "UN", 1],
+    ["papel_vegetal", "Papel vegetal", "UN", 1], ["sacos_congelacao", "Sacos de congelação", "UN", 1], ["ambientador", "Ambientador", "UN", 1]
+  ],
+  "Higiene pessoal": [
+    ["papel_higienico", "Papel higiénico", "UN", 12], ["lencos_papel", "Lenços de papel", "UN", 1], ["gel_banho", "Gel de banho", "UN", 1],
+    ["champo", "Champô", "UN", 1], ["amaciador_cabelo", "Amaciador de cabelo", "UN", 1], ["sabonete_liquido", "Sabonete líquido", "UN", 1],
+    ["pasta_dentes", "Pasta de dentes", "UN", 1], ["escova_dentes", "Escova de dentes", "UN", 1], ["elixir", "Elixir bucal", "UN", 1],
+    ["desodorizante", "Desodorizante", "UN", 1], ["laminas_barbear", "Lâminas de barbear", "UN", 1], ["espuma_barbear", "Espuma / gel de barbear", "UN", 1],
+    ["cotonetes", "Cotonetes", "UN", 1], ["algodao", "Algodão / discos", "UN", 1], ["pensos_higienicos", "Pensos higiénicos / tampões", "UN", 1],
+    ["creme_hidratante", "Creme hidratante", "UN", 1], ["protetor_solar", "Protetor solar", "UN", 1]
+  ],
+  "Animais": [
+    ["racao_gato", "Ração seca para gato", "KG", 2], ["comida_humida_gato", "Comida húmida para gato", "UN", 12], ["snacks_gato", "Snacks para gato", "UN", 1],
+    ["areia_gato", "Areia para gato", "KG", 10], ["racao_cao", "Ração para cão", "KG", 3], ["filtro_fonte", "Filtros da fonte de água", "UN", 1],
+    ["desodorizante_caixa", "Desodorizante da caixa de areia", "UN", 1], ["exsicante_comedouro", "Exsicante do comedouro", "UN", 1]
+  ],
+  "Casa e outros": [
+    ["pilhas", "Pilhas", "UN", 4], ["lampadas", "Lâmpadas", "UN", 1], ["velas", "Velas", "UN", 1], ["fosforos", "Fósforos / isqueiro", "UN", 1],
+    ["filtros_cafe", "Filtros de café", "UN", 1], ["filtro_aspirador", "Filtro do aspirador", "UN", 1], ["medicamentos_basicos", "Medicamentos básicos", "UN", 1],
+    ["pensos_rapidos", "Pensos rápidos", "UN", 1]
+  ]
+}
