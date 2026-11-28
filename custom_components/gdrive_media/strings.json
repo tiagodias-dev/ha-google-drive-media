@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "pick_implementation": {
+        "title": "Pick credential"
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate",
+        "description": "Google Drive access expired or was revoked. Authorize the account again."
+      }
+    },
+    "abort": {
+      "already_configured": "Account is already configured.",
+      "missing_credentials": "Application credentials (client ID and secret) are missing.",
+      "missing_configuration": "The integration is not configured.",
+      "authorize_url_timeout": "Timeout generating authorize URL.",
+      "no_url_available": "No URL available. Check your external URL / My Home Assistant.",
+      "oauth_error": "Received invalid token data.",
+      "oauth_timeout": "Timeout resolving OAuth token.",
+      "oauth_unauthorized": "OAuth authorization error while obtaining access token.",
+      "oauth_failed": "Error while obtaining access token.",
+      "user_rejected_authorize": "Authorization was rejected.",
+      "cannot_connect": "Failed to connect to Google Drive.",
+      "reauth_successful": "Re-authentication was successful.",
+      "wrong_account": "You authorized a different account than the configured one."
+    },
+    "create_entry": {
+      "default": "Account linked. Choose folders under Configure."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Google Drive folders",
+        "description": "One folder per line as Name | folder link (or just the link). Empty shows the whole My Drive.",
+        "data": {
+          "folders": "Folders"
+        }
+      }
+    },
+    "error": {
+      "invalid_folder": "Some lines have no valid folder link or ID."
+    }
+  },
+  "application_credentials": {
+    "description": "Create an OAuth client ID (Web application) at [{oauth_creds_url}]({oauth_creds_url}) with redirect URI {redirect_url}, and enable the Google Drive API."
+  }
+}

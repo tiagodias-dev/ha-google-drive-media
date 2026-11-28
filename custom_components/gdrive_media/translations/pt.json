@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "pick_implementation": {
+        "title": "Escolher credencial"
+      },
+      "reauth_confirm": {
+        "title": "Renovar autorização",
+        "description": "A autorização do Google Drive expirou ou foi revogada. Volta a autorizar a conta."
+      }
+    },
+    "abort": {
+      "already_configured": "Esta conta já está configurada.",
+      "missing_credentials": "Faltam as credenciais de aplicação (client ID e secret) do Google Cloud.",
+      "missing_configuration": "A integração não está configurada.",
+      "authorize_url_timeout": "Tempo esgotado ao gerar o URL de autorização.",
+      "no_url_available": "Não há URL disponível. Verifica o URL externo / My Home Assistant.",
+      "oauth_error": "Dados de token inválidos recebidos.",
+      "oauth_timeout": "Tempo esgotado ao obter o token.",
+      "oauth_unauthorized": "Erro de autorização ao obter o token.",
+      "oauth_failed": "Erro ao obter o token.",
+      "user_rejected_authorize": "A autorização foi recusada.",
+      "cannot_connect": "Não foi possível ligar ao Google Drive.",
+      "reauth_successful": "Autorização renovada.",
+      "wrong_account": "Autorizaste uma conta diferente da configurada."
+    },
+    "create_entry": {
+      "default": "Conta ligada. Escolhe as pastas em Configurar."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pastas do Google Drive",
+        "description": "Uma pasta por linha, no formato Nome | link da pasta (ou só o link). Vazio mostra o Meu Drive inteiro.",
+        "data": {
+          "folders": "Pastas"
+        }
+      }
+    },
+    "error": {
+      "invalid_folder": "Há linhas sem um link ou ID de pasta válido."
+    }
+  },
+  "application_credentials": {
+    "description": "Cria um ID de cliente OAuth (Aplicação Web) em [{oauth_creds_url}]({oauth_creds_url}) com o URI de redirecionamento {redirect_url}, e ativa a Google Drive API."
+  }
+}
