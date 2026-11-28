@@ -37,12 +37,14 @@
           "folders": "Pastas",
           "hidden_sources": "Fontes ocultas na Multimédia",
           "radio_country_first": "Radio Browser: país da casa primeiro",
-          "radio_country_only": "Radio Browser: abrir direto no país da casa"
+          "radio_country_only": "Radio Browser: abrir direto no país da casa",
+          "ai_task_entity": "IA que lê as faturas"
         },
         "data_description": {
           "hidden_sources": "Fontes a esconder na raiz da Multimédia. Continuam a funcionar no resto do Home Assistant.",
           "radio_country_first": "Mostra o país definido no Home Assistant no topo da lista do Radio Browser.",
-          "radio_country_only": "Ao abrir o Radio Browser mostra logo as rádios do país do Home Assistant, sem a lista de países e categorias."
+          "radio_country_only": "Ao abrir o Radio Browser mostra logo as rádios do país do Home Assistant, sem a lista de países e categorias.",
+          "ai_task_entity": "Entidade de tarefa de IA que extrai os dados das faturas."
         }
       }
     },

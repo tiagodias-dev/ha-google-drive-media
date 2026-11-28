@@ -165,6 +165,15 @@ class DriveMediaSource(MediaSource):
         return node
 
     async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
+        if (item.identifier or "").startswith("tmp/"):
+            from .faturas import manager
+
+            mgr = manager(self.hass)
+            staged = mgr.staged_path(item.identifier[4:]) if mgr else None
+            if staged is None:
+                raise Unresolvable("Ficheiro temporário não encontrado")
+            path, mime = staged
+            return PlayMedia(f"/api/{DOMAIN}/tmp/{item.identifier[4:]}", mime, path=path)
         entry_id, _, file_id = (item.identifier or "").partition("/")
         if not file_id:
             raise Unresolvable("Ficheiro inválido")

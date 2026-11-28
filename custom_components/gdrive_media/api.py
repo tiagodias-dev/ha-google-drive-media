@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -9,11 +10,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import API_BASE, FILE_FIELDS
+from .const import API_BASE, APP_PROP, FILE_FIELDS, FOLDER_MIME, UPLOAD_API
 
 _FOLDER_RE = re.compile(r"folders/([A-Za-z0-9_-]+)")
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{10,}$")
 _THUMB_SIZE_RE = re.compile(r"=s\d+$")
+_CRLF = "\r\n"
 
 
 def parse_folder_id(value: str) -> str | None:
@@ -36,6 +38,10 @@ def parse_folders(text: str) -> list[tuple[str | None, str]]:
         if folder_id:
             folders.append((name.strip() or None, folder_id))
     return folders
+
+
+def _q_escape(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("'", "\\'")
 
 
 class DriveClient:
@@ -97,3 +103,63 @@ class DriveClient:
         resp = await self._http.get(url, headers=await self._headers())
         resp.raise_for_status()
         return await resp.read(), resp.headers.get("Content-Type", "image/jpeg")
+
+    async def find_folder(self, name: str, parent: str | None, role: str = "folder") -> str | None:
+        query = [
+            f"mimeType = '{FOLDER_MIME}'",
+            "trashed = false",
+            f"name = '{_q_escape(name)}'",
+            f"appProperties has {{ key='{APP_PROP}' and value='{role}' }}",
+        ]
+        if parent:
+            query.append(f"'{parent}' in parents")
+        resp = await self._http.get(
+            f"{API_BASE}/files",
+            params={"q": " and ".join(query), "fields": "files(id,name)", "pageSize": "10", "spaces": "drive"},
+            headers=await self._headers(),
+        )
+        resp.raise_for_status()
+        files = (await resp.json()).get("files", [])
+        return files[0]["id"] if files else None
+
+    async def create_folder(self, name: str, parent: str | None, role: str = "folder") -> str:
+        meta: dict[str, Any] = {"name": name, "mimeType": FOLDER_MIME, "appProperties": {APP_PROP: role}}
+        if parent:
+            meta["parents"] = [parent]
+        resp = await self._http.post(f"{API_BASE}/files", params={"fields": "id"}, json=meta, headers=await self._headers())
+        resp.raise_for_status()
+        return (await resp.json())["id"]
+
+    async def ensure_path(self, root_name: str, parts: list[str]) -> str:
+        parent = await self.find_folder(root_name, None, "root") or await self.create_folder(root_name, None, "root")
+        for part in parts:
+            parent = await self.find_folder(part, parent) or await self.create_folder(part, parent)
+        return parent
+
+    async def upload(self, name: str, mime: str, data: bytes, parent: str, app_props: dict[str, str] | None = None) -> dict[str, Any]:
+        boundary = "gdrivemediaboundary7f3a"
+        meta: dict[str, Any] = {"name": name, "parents": [parent]}
+        if app_props:
+            meta["appProperties"] = app_props
+        head = (
+            f"--{boundary}{_CRLF}Content-Type: application/json; charset=UTF-8{_CRLF}{_CRLF}{json.dumps(meta)}{_CRLF}"
+            f"--{boundary}{_CRLF}Content-Type: {mime}{_CRLF}{_CRLF}"
+        )
+        body = head.encode() + data + f"{_CRLF}--{boundary}--".encode()
+        headers = await self._headers()
+        headers["Content-Type"] = f"multipart/related; boundary={boundary}"
+        resp = await self._http.post(
+            UPLOAD_API,
+            params={"uploadType": "multipart", "fields": "id,name,webViewLink"},
+            data=body,
+            headers=headers,
+        )
+        resp.raise_for_status()
+        return await resp.json()
+
+    async def download(self, file_id: str) -> bytes:
+        resp = await self.open(file_id, None)
+        try:
+            return await resp.read()
+        finally:
+            resp.release()

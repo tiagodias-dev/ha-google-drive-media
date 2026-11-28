@@ -6,15 +6,18 @@ from aiohttp import ClientError, ClientResponseError, web
 
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_entry_oauth2_flow
 
-from . import gmail, hide
+from . import faturas, gmail, hide
 from .api import DriveClient
 from .const import DOMAIN, SCOPES, STATIC_URL
 
 type DriveConfigEntry = ConfigEntry[DriveClient]
+
+PLATFORMS = [Platform.SENSOR]
 
 _VIEW_KEY = f"{DOMAIN}_view"
 _COPY_HEADERS = ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag")
@@ -44,12 +47,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: DriveConfigEntry) -> boo
         )
         hass.data[_VIEW_KEY] = True
     gmail.async_register(hass)
+    await faturas.async_setup(hass)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: DriveConfigEntry) -> bool:
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: DriveConfigEntry) -> None:

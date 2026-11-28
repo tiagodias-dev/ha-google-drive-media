@@ -173,7 +173,7 @@ async def _describe(hass: HomeAssistant, entry: ConfigEntry, client: GmailClient
             if cid := part_headers.get("content-id"):
                 inline[cid.strip("<>")] = url
             if filename:
-                attachments.append({"filename": filename, "mime_type": mime, "size": body.get("size", 0), "url": url})
+                attachments.append({"filename": filename, "mime_type": mime, "size": body.get("size", 0), "url": url, "attachment_id": body["attachmentId"]})
             continue
         if mime == "text/html" and html is None:
             html = (await _part_data(client, message_id, part)).decode(_charset(part), errors="replace")
@@ -288,6 +288,39 @@ async def ws_trash(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     await _guard(connection, msg, _bulk(client, "untrash" if msg["restore"] else "trash", msg["message_ids"]))
 
 
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "gdrive_media/gmail/save_attachment",
+        vol.Required("message_id"): str,
+        vol.Required("attachment_id"): str,
+        vol.Required("filename"): str,
+        vol.Optional("mime_type"): vol.Any(str, None),
+        vol.Optional("fatura", default=False): bool,
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_save_attachment(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    from .faturas import _public, manager
+
+    if (found := _client(hass, connection, msg)) is None:
+        return
+    entry, client = found
+    mgr = manager(hass)
+    if mgr is None:
+        connection.send_error(msg["id"], "not_loaded", "Faturas não disponíveis")
+        return
+
+    async def run() -> dict[str, Any]:
+        data = await client.attachment(msg["message_id"], msg["attachment_id"])
+        if msg["fatura"]:
+            return {"fatura": _public(await mgr.processar(entry, data, msg["filename"], msg.get("mime_type"), "email", msg["message_id"]))}
+        return {"anexo": await mgr.guardar_anexo(entry, data, msg["filename"], msg.get("mime_type"))}
+
+    await _guard(connection, msg, run())
+
+
 class GmailAttachmentView(HomeAssistantView):
     url = "/api/gdrive_media/gmail/{entry_id}/{message_id}/{attachment_id}/{filename}"
     name = "api:gdrive_media:gmail_attachment"
@@ -330,5 +363,6 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_labels)
     websocket_api.async_register_command(hass, ws_trash)
+    websocket_api.async_register_command(hass, ws_save_attachment)
     hass.http.register_view(GmailAttachmentView(hass))
     hass.data[_REGISTERED] = True

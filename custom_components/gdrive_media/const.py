@@ -1,6 +1,7 @@
 DOMAIN = "gdrive_media"
 SCOPES = (
     "https://www.googleapis.com/auth/drive.readonly",
+    "https://www.googleapis.com/auth/drive.file",
     "https://www.googleapis.com/auth/gmail.modify",
 )
 SCOPE = " ".join(SCOPES)
@@ -15,3 +16,8 @@ ROOT_ID = "root"
 CONF_HIDDEN_SOURCES = "hidden_sources"
 CONF_RADIO_COUNTRY_FIRST = "radio_country_first"
 CONF_RADIO_COUNTRY_ONLY = "radio_country_only"
+CONF_AI_TASK = "ai_task_entity"
+DEFAULT_AI_TASK = "ai_task.claude_ai_task"
+UPLOAD_API = "https://www.googleapis.com/upload/drive/v3/files"
+APP_PROP = "gdrive_media"
+SIGNAL_FATURAS = f"{DOMAIN}_faturas_updated"

@@ -37,12 +37,14 @@
           "folders": "Folders",
           "hidden_sources": "Hidden media sources",
           "radio_country_first": "Radio Browser: home country first",
-          "radio_country_only": "Radio Browser: open the home country directly"
+          "radio_country_only": "Radio Browser: open the home country directly",
+          "ai_task_entity": "AI used to read invoices"
         },
         "data_description": {
           "hidden_sources": "Media sources to hide from the Media browser root. They keep working everywhere else.",
           "radio_country_first": "Show the country set in Home Assistant at the top of the Radio Browser list.",
-          "radio_country_only": "Opening Radio Browser lists the stations of the Home Assistant country instead of countries and categories."
+          "radio_country_only": "Opening Radio Browser lists the stations of the Home Assistant country instead of countries and categories.",
+          "ai_task_entity": "AI task entity that extracts invoice data."
         }
       }
     },

@@ -12,6 +12,8 @@ from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -22,6 +24,7 @@ from homeassistant.helpers.selector import (
 
 from .api import parse_folders
 from .const import API_BASE, CONF_FOLDERS, CONF_HIDDEN_SOURCES, CONF_RADIO_COUNTRY_FIRST, CONF_RADIO_COUNTRY_ONLY, DOMAIN, SCOPE
+from .const import CONF_AI_TASK, DEFAULT_AI_TASK
 from .hide import async_available_sources
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,6 +89,7 @@ class DriveOptionsFlow(OptionsFlow):
                         CONF_HIDDEN_SOURCES: user_input.get(CONF_HIDDEN_SOURCES, []),
                         CONF_RADIO_COUNTRY_FIRST: user_input.get(CONF_RADIO_COUNTRY_FIRST, False),
                         CONF_RADIO_COUNTRY_ONLY: user_input.get(CONF_RADIO_COUNTRY_ONLY, False),
+                        CONF_AI_TASK: user_input.get(CONF_AI_TASK, DEFAULT_AI_TASK),
                     }
                 )
         options = self.config_entry.options
@@ -114,6 +118,9 @@ class DriveOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_RADIO_COUNTRY_ONLY, default=options.get(CONF_RADIO_COUNTRY_ONLY, False)
                 ): BooleanSelector(),
+                vol.Optional(CONF_AI_TASK, default=options.get(CONF_AI_TASK, DEFAULT_AI_TASK)): EntitySelector(
+                    EntitySelectorConfig(domain="ai_task")
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
