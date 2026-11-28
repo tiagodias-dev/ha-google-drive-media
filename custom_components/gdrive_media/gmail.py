@@ -62,6 +62,20 @@ class GmailClient:
         resp.raise_for_status()
         return await resp.json()
 
+    async def _post(self, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        resp = await self._drive._http.post(f"{GMAIL_API}{path}", json=payload or {}, headers=await self._drive._headers())
+        resp.raise_for_status()
+        try:
+            return await resp.json(content_type=None)
+        except ValueError:
+            return {}
+
+    async def trash(self, message_id: str) -> None:
+        await self._post(f"/messages/{message_id}/trash")
+
+    async def untrash(self, message_id: str) -> None:
+        await self._post(f"/messages/{message_id}/untrash")
+
     async def labels(self) -> list[dict[str, Any]]:
         data = await self._get("/labels")
         return [
@@ -244,6 +258,36 @@ async def ws_labels(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     await _guard(connection, msg, client.labels())
 
 
+async def _bulk(client: GmailClient, action: str, ids: list[str]) -> dict[str, Any]:
+    func = client.trash if action == "trash" else client.untrash
+    done: list[str] = []
+    failed: list[str] = []
+    for message_id in ids:
+        try:
+            await func(message_id)
+            done.append(message_id)
+        except ClientError:
+            failed.append(message_id)
+    return {"done": done, "failed": failed}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "gdrive_media/gmail/trash",
+        vol.Required("message_ids"): vol.All([str], vol.Length(min=1, max=100)),
+        vol.Optional("restore", default=False): bool,
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_trash(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (found := _client(hass, connection, msg)) is None:
+        return
+    _, client = found
+    await _guard(connection, msg, _bulk(client, "untrash" if msg["restore"] else "trash", msg["message_ids"]))
+
+
 class GmailAttachmentView(HomeAssistantView):
     url = "/api/gdrive_media/gmail/{entry_id}/{message_id}/{attachment_id}/{filename}"
     name = "api:gdrive_media:gmail_attachment"
@@ -285,5 +329,6 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_labels)
+    websocket_api.async_register_command(hass, ws_trash)
     hass.http.register_view(GmailAttachmentView(hass))
     hass.data[_REGISTERED] = True

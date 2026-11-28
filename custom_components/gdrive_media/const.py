@@ -1,7 +1,7 @@
 DOMAIN = "gdrive_media"
 SCOPES = (
     "https://www.googleapis.com/auth/drive.readonly",
-    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.modify",
 )
 SCOPE = " ".join(SCOPES)
 STATIC_URL = "/gdrive_media_static"

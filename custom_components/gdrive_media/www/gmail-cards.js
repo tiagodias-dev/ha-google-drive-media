@@ -45,6 +45,8 @@ class GmailListCard extends HTMLElement {
     this._page = 0;
     this._query = "";
     this._label = this._config.label;
+    this._sel = new Set();
+    this._confirm = false;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
   }
@@ -54,6 +56,8 @@ class GmailListCard extends HTMLElement {
     this._hass = hass;
     if (first) { this._loadLabels(); this._load(); }
   }
+
+  connectedCallback() { if (this._hass && this._messages) this._load(); }
 
   getCardSize() { return 10; }
   getGridOptions() { return { columns: "full", rows: "auto" }; }
@@ -81,11 +85,25 @@ class GmailListCard extends HTMLElement {
         limit: this._config.limit,
       });
       this._messages = res.messages;
+      this._sel = new Set();
+      this._confirm = false;
       this._tokens[this._page + 1] = res.next_page_token || undefined;
     } catch (e) {
       this._error = e.code === "reauth_required" ? "Falta autorizar o Gmail: Definições → Dispositivos e serviços → Google Drive Media → Reautenticar." : (e.message || String(e));
     }
     this._loading = false; this._render();
+  }
+
+  async _bulk(restore) {
+    if (!restore && !this._confirm) { this._confirm = true; this._render(); return; }
+    const ids = [...this._sel];
+    this._busy = true; this._render();
+    try {
+      const res = await this._hass.callWS({ type: "gdrive_media/gmail/trash", message_ids: ids, restore });
+      if (res.failed.length) this._error = `${res.failed.length} email(s) não foram ${restore ? "restaurados" : "eliminados"}.`;
+    } catch (e) { this._error = e.message || String(e); }
+    this._busy = false; this._confirm = false;
+    await this._load();
   }
 
   _open(id) {
@@ -98,6 +116,7 @@ class GmailListCard extends HTMLElement {
     if (!this.shadowRoot || !this._config) return;
     const rows = (this._messages || []).map((m) => `
       <tr data-id="${esc(m.id)}" class="${m.unread ? "unread" : ""}">
+        <td class="chk"><input type="checkbox" data-sel="${esc(m.id)}" ${this._sel.has(m.id) ? "checked" : ""}></td>
         <td class="from" title="${esc(m.from)}">${esc(senderName(m.from))}</td>
         <td class="subj"><span class="s">${esc(m.subject || "(sem assunto)")}</span><span class="snip"> — ${esc(m.snippet)}</span></td>
         <td class="att">${m.attachments ? "📎" : ""}</td>
@@ -113,6 +132,9 @@ class GmailListCard extends HTMLElement {
         tr[data-id] { cursor: pointer; }
         tr[data-id]:hover td { background: var(--secondary-background-color); }
         tr.unread td { font-weight: 600; }
+        .chk { width: 36px; text-align: center; padding-right: 0; } .chk input { min-width: 0; width: 16px; height: 16px; cursor: pointer; }
+        .actions { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--divider-color); background: var(--secondary-background-color); }
+        .danger { color: var(--error-color); border-color: var(--error-color); }
         .from { width: 24%; } .att { width: 32px; text-align: center; } .date { width: 90px; text-align: right; color: var(--secondary-text-color); }
         .snip { color: var(--secondary-text-color); font-weight: 400; }
         .pager { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; }
@@ -125,12 +147,18 @@ class GmailListCard extends HTMLElement {
           <input id="q" type="search" placeholder="Pesquisar (ex.: from:edp has:attachment)" value="${esc(this._query)}">
           <button id="refresh" title="Atualizar">↻</button>
         </div>
+        ${this._sel.size ? `<div class="actions">
+          <span>${this._sel.size} selecionado(s)</span><span style="flex:1"></span>
+          ${this._label === "TRASH"
+            ? `<button id="restore" ${this._busy ? "disabled" : ""}>Restaurar</button>`
+            : `<button id="del" class="danger" ${this._busy ? "disabled" : ""}>${this._confirm ? `Confirmar: enviar ${this._sel.size} para o Lixo` : "Eliminar selecionados"}</button>`}
+          <button id="clear">Cancelar</button></div>` : ""}
         ${this._error ? `<div class="msg err">${esc(this._error)}</div>` : ""}
         ${this._loading && !this._messages ? `<div class="msg">A carregar…</div>` : ""}
         ${this._messages && !this._messages.length && !this._loading ? `<div class="msg">Sem emails.</div>` : ""}
         ${this._messages && this._messages.length ? `
           <table>
-            <thead><tr><th class="from">De</th><th>Assunto</th><th class="att"></th><th class="date">Data</th></tr></thead>
+            <thead><tr><th class="chk"><input type="checkbox" id="all" ${this._messages.length && this._sel.size === this._messages.length ? "checked" : ""}></th><th class="from">De</th><th>Assunto</th><th class="att"></th><th class="date">Data</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>` : ""}
         <div class="pager">
@@ -139,7 +167,19 @@ class GmailListCard extends HTMLElement {
         </div>
       </ha-card>`;
     const root = this.shadowRoot;
-    root.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => this._open(tr.dataset.id)));
+    root.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", (e) => { if (!e.target.closest(".chk")) this._open(tr.dataset.id); }));
+    root.querySelectorAll("input[data-sel]").forEach((cb) => cb.addEventListener("change", (e) => {
+      e.stopPropagation();
+      if (cb.checked) this._sel.add(cb.dataset.sel); else this._sel.delete(cb.dataset.sel);
+      this._confirm = false; this._render();
+    }));
+    root.getElementById("all")?.addEventListener("change", (e) => {
+      this._sel = e.target.checked ? new Set(this._messages.map((m) => m.id)) : new Set();
+      this._confirm = false; this._render();
+    });
+    root.getElementById("del")?.addEventListener("click", () => this._bulk(false));
+    root.getElementById("restore")?.addEventListener("click", () => this._bulk(true));
+    root.getElementById("clear")?.addEventListener("click", () => { this._sel = new Set(); this._confirm = false; this._render(); });
     root.getElementById("label").addEventListener("change", (e) => { this._label = e.target.value; this._reset(); });
     root.getElementById("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { this._query = e.target.value.trim(); this._reset(); } });
     root.getElementById("refresh").addEventListener("click", () => this._load());
@@ -173,13 +213,24 @@ class GmailMessageCard extends HTMLElement {
   }
 
   async _load() {
-    this._loading = true; this._error = null; this._message = null; this._render();
+    this._loading = true; this._error = null; this._message = null; this._confirm = false; this._render();
     try {
       this._message = await this._hass.callWS({ type: "gdrive_media/gmail/get", message_id: this._id });
     } catch (e) {
       this._error = e.code === "reauth_required" ? "Falta autorizar o Gmail: Definições → Dispositivos e serviços → Google Drive Media → Reautenticar." : (e.message || String(e));
     }
     this._loading = false; this._render();
+  }
+
+  async _trash(restore) {
+    if (!restore && !this._confirm) { this._confirm = true; this._render(); return; }
+    this._busy = true; this._render();
+    try {
+      const res = await this._hass.callWS({ type: "gdrive_media/gmail/trash", message_ids: [this._id], restore });
+      if (res.failed.length) throw new Error(restore ? "Não foi possível restaurar." : "Não foi possível eliminar.");
+      this._busy = false; this._confirm = false;
+      if (restore) { await this._load(); } else { this._id = null; this._back(); }
+    } catch (e) { this._busy = false; this._confirm = false; this._error = e.message || String(e); this._render(); }
   }
 
   _back() {
@@ -219,12 +270,16 @@ class GmailMessageCard extends HTMLElement {
         a.att:hover { border-color: var(--primary-color); }
         a.att .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
         a.att .sz { color: var(--secondary-text-color); font-size: .85em; }
+        .danger { color: var(--error-color); border-color: var(--error-color); }
         iframe { display: block; width: 100%; min-height: 480px; border: 0; background: #fff; }
       </style>
       <ha-card>
         <div class="bar">
           <button id="back">‹ Voltar</button>
           <span style="flex:1"></span>
+          ${m ? (m.labels.includes("TRASH")
+            ? `<button id="restore" ${this._busy ? "disabled" : ""}>Restaurar</button>`
+            : `<button id="del" class="danger" ${this._busy ? "disabled" : ""}>${this._confirm ? "Confirmar: enviar para o Lixo" : "Eliminar"}</button>`) : ""}
           ${m ? `<a href="${esc(m.gmail_url)}" target="_blank" rel="noopener"><button>Abrir no Gmail</button></a>` : ""}
         </div>
         ${!this._id ? `<div class="msg">Escolhe um email na lista.</div>` : ""}
@@ -233,6 +288,8 @@ class GmailMessageCard extends HTMLElement {
         ${body}
       </ha-card>`;
     this.shadowRoot.getElementById("back").addEventListener("click", () => this._back());
+    this.shadowRoot.getElementById("del")?.addEventListener("click", () => this._trash(false));
+    this.shadowRoot.getElementById("restore")?.addEventListener("click", () => this._trash(true));
     const frame = this.shadowRoot.getElementById("body");
     if (frame && m) {
       const content = m.html
