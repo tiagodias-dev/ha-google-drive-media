@@ -21,7 +21,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import parse_folders
-from .const import API_BASE, CONF_FOLDERS, CONF_HIDDEN_SOURCES, CONF_RADIO_COUNTRY_FIRST, DOMAIN, SCOPE
+from .const import API_BASE, CONF_FOLDERS, CONF_HIDDEN_SOURCES, CONF_RADIO_COUNTRY_FIRST, CONF_RADIO_COUNTRY_ONLY, DOMAIN, SCOPE
 from .hide import async_available_sources
 
 _LOGGER = logging.getLogger(__name__)
@@ -85,6 +85,7 @@ class DriveOptionsFlow(OptionsFlow):
                         CONF_FOLDERS: text,
                         CONF_HIDDEN_SOURCES: user_input.get(CONF_HIDDEN_SOURCES, []),
                         CONF_RADIO_COUNTRY_FIRST: user_input.get(CONF_RADIO_COUNTRY_FIRST, False),
+                        CONF_RADIO_COUNTRY_ONLY: user_input.get(CONF_RADIO_COUNTRY_ONLY, False),
                     }
                 )
         options = self.config_entry.options
@@ -109,6 +110,9 @@ class DriveOptionsFlow(OptionsFlow):
                 ),
                 vol.Optional(
                     CONF_RADIO_COUNTRY_FIRST, default=options.get(CONF_RADIO_COUNTRY_FIRST, False)
+                ): BooleanSelector(),
+                vol.Optional(
+                    CONF_RADIO_COUNTRY_ONLY, default=options.get(CONF_RADIO_COUNTRY_ONLY, False)
                 ): BooleanSelector(),
             }
         )
